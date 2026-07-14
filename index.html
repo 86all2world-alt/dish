@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>하루제철 - 스마트 제철 식재료 가이드</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome (아이콘) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Marked.js (Markdown 파싱용) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f7f9f6;
+        }
+        /* 스크롤바 커스텀 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* 스무스 모달 애니메이션 */
+        .modal-active {
+            transition: opacity 0.3s ease-out;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col min-h-screen">
+
+    <!-- 헤더 영역 -->
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-30 border-b border-emerald-100">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="bg-emerald-600 text-white p-2.5 rounded-2xl shadow-lg shadow-emerald-600/20 flex items-center justify-center">
+                    <i class="fa-solid fa-leaf text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-emerald-800 flex items-center gap-1.5">
+                        하루제철 <span class="text-xs px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full font-medium">Seasonal Food</span>
+                    </h1>
+                    <p class="text-[10px] text-slate-500">가장 맛있고 건강한 오늘을 만납니다</p>
+                </div>
+            </div>
+            
+            <!-- 위시리스트 요약 -->
+            <button onclick="toggleWishlistModal()" class="relative flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-3.5 py-2 rounded-xl transition duration-200">
+                <i class="fa-solid fa-heart"></i>
+                <span class="text-sm font-semibold hidden sm:inline">나의 관심 식재료</span>
+                <span id="wishlist-count" class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-grow flex flex-col gap-6">
+        
+        <!-- 히어로 배너 및 검색/필터 -->
+        <section class="bg-gradient-to-br from-emerald-800 to-teal-900 text-white rounded-3xl p-6 md:p-8 shadow-xl shadow-emerald-900/10 relative overflow-hidden">
+            <div class="absolute -right-10 -bottom-10 text-white/5 text-9xl pointer-events-none font-bold">
+                SPRING SUMMER AUTUMN WINTER
+            </div>
+            <div class="relative z-10 max-w-xl">
+                <span class="bg-emerald-500/30 text-emerald-200 border border-emerald-500/20 text-xs px-3 py-1 rounded-full font-semibold">100% 영양 가득 자연의 선물</span>
+                <h2 class="text-2xl md:text-3xl font-bold mt-3 mb-2 leading-tight">지금 이 순간, 가장 찬란한 맛을 찾아서</h2>
+                <p class="text-emerald-100 text-sm md:text-base mb-6 font-light">가장 영양소가 풍부하고 맛이 깊은 월별 제철 식재료를 탐색하고 AI가 선사하는 고품격 레시피를 만나보세요.</p>
+            </div>
+
+            <!-- 검색바 및 실시간 월 필터 -->
+            <div class="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-3 bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/10">
+                <div class="md:col-span-8 relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-emerald-200"></i>
+                    <input type="text" id="search-input" oninput="handleSearch()" placeholder="궁금한 식재료 이름이나 효능을 검색해 보세요..." 
+                        class="w-full bg-white/10 border border-white/20 rounded-xl py-3 pl-11 pr-4 text-white placeholder-emerald-200/60 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white focus:text-slate-800 transition">
+                </div>
+                <div class="md:col-span-4 flex items-center justify-center gap-2">
+                    <span class="text-sm font-medium text-emerald-200 hidden lg:inline">현재 선택 월:</span>
+                    <select id="month-select" onchange="selectMonth(this.value)" class="w-full bg-white text-slate-800 border-none rounded-xl py-3 px-4 font-semibold focus:ring-2 focus:ring-emerald-400 focus:outline-none cursor-pointer">
+                        <!-- 월 옵션은 스크립트에서 채워집니다 -->
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- 월 선택 슬라이더 -->
+        <section class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 overflow-x-auto">
+            <div class="flex items-center gap-2 min-w-max pb-1" id="month-tabs">
+                <!-- 월 탭 버튼들이 스크립트에서 자동 생성됩니다 -->
+            </div>
+        </section>
+
+        <!-- 카테고리 탭 & 정렬 -->
+        <section class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex bg-slate-100 p-1.5 rounded-xl border border-slate-200/50" id="category-tabs">
+                <button onclick="filterCategory('all')" class="category-btn active px-4 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition">전체</button>
+                <button onclick="filterCategory('vegetable')" class="category-btn px-4 py-2 text-sm font-medium text-slate-600 hover:text-emerald-700 rounded-lg transition">채소/버섯</button>
+                <button onclick="filterCategory('fruit')" class="category-btn px-4 py-2 text-sm font-medium text-slate-600 hover:text-emerald-700 rounded-lg transition">과일/견과</button>
+                <button onclick="filterCategory('seafood')" class="category-btn px-4 py-2 text-sm font-medium text-slate-600 hover:text-emerald-700 rounded-lg transition">수산물</button>
+            </div>
+            <div class="text-xs text-slate-400 font-medium">
+                * 식재료의 제철 시기는 기후 및 지역에 따라 일부 상이할 수 있습니다.
+            </div>
+        </section>
+
+        <!-- 식재료 그리드 결과 영역 -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6" id="ingredients-grid">
+            <!-- 식재료 카드들이 여기에 비동기로 주입됩니다 -->
+        </section>
+
+        <!-- 결과가 없을 때의 화면 -->
+        <section id="no-results" class="hidden flex-col items-center justify-center py-16 text-center">
+            <div class="bg-slate-100 text-slate-400 w-20 h-20 rounded-full flex items-center justify-center text-3xl mb-4">
+                <i class="fa-solid fa-lemon"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-700">검색 결과가 없습니다</h3>
+            <p class="text-sm text-slate-400 mt-1">다른 검색어를 입력하거나 다른 월을 선택해 보세요.</p>
+        </section>
+
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="bg-slate-900 text-slate-400 py-10 mt-12 border-t border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="flex items-center gap-2">
+                <div class="bg-emerald-600 text-white p-2 rounded-xl">
+                    <i class="fa-solid fa-leaf"></i>
+                </div>
+                <span class="font-bold text-white text-lg tracking-tight">하루제철</span>
+            </div>
+            <p class="text-xs text-slate-500 text-center md:text-right">
+                © 2026 하루제철. All rights reserved. <br>
+                본 서비스는 식재료 정보 및 Gemini AI 기술을 활용한 지능형 건강 레시피 도우미입니다.
+            </p>
+        </div>
+    </footer>
+
+    <!-- 식재료 상세 정보 및 AI 레시피 생성 모달 -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-50 overflow-y-auto flex items-center justify-center px-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl relative">
+            
+            <!-- 모달 헤더 (식재료 요약) -->
+            <div class="p-6 border-b border-slate-100 flex items-start justify-between bg-gradient-to-r from-emerald-50 to-teal-50/30">
+                <div class="flex items-center gap-4">
+                    <div id="modal-emoji" class="text-4xl bg-white w-16 h-16 rounded-2xl flex items-center justify-center shadow-md shadow-emerald-800/5">
+                        🍓
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="modal-category" class="text-xs px-2.5 py-0.5 font-semibold text-emerald-700 bg-emerald-100 rounded-full">채소</span>
+                            <span id="modal-months" class="text-xs text-slate-500 font-medium"><i class="fa-regular fa-calendar-days mr-1"></i>제철: 3월 - 5월</span>
+                        </div>
+                        <h3 id="modal-title" class="text-2xl font-bold text-slate-800 mt-1">식재료 명</h3>
+                        <p id="modal-subtitle" class="text-sm text-slate-500 font-light mt-0.5">한 줄 요약 정보</p>
+                    </div>
+                </div>
+                <button onclick="closeModal()" class="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 transition text-slate-500">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- 모달 탭 변경 내역 -->
+            <div class="flex border-b border-slate-100 bg-slate-50/50">
+                <button onclick="switchModalTab('guide')" id="tab-btn-guide" class="flex-1 py-3 text-center text-sm font-semibold border-b-2 border-emerald-600 text-emerald-700">
+                    <i class="fa-solid fa-circle-info mr-1.5"></i>식재료 백과
+                </button>
+                <button onclick="switchModalTab('ai')" id="tab-btn-ai" class="flex-1 py-3 text-center text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-emerald-700">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Gemini AI 맞춤 레시피
+                </button>
+            </div>
+
+            <!-- 모달 내용 영역 (스크롤 가능) -->
+            <div class="flex-grow p-6 overflow-y-auto space-y-6" id="modal-body-container">
+                
+                <!-- 1번 탭: 식재료 정보 -->
+                <div id="modal-tab-guide" class="space-y-6">
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-900 flex items-center gap-1.5 mb-2.5">
+                            <span class="w-1.5 h-4 bg-emerald-600 rounded-full inline-block"></span>
+                            주요 건강 효능
+                        </h4>
+                        <p id="modal-benefits" class="text-slate-600 text-sm leading-relaxed whitespace-pre-line bg-slate-50 p-4 rounded-xl border border-slate-100"></p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-amber-50/40 p-4 rounded-2xl border border-amber-100/50">
+                            <h4 class="text-sm font-bold text-amber-900 flex items-center gap-1.5 mb-2">
+                                <i class="fa-solid fa-star text-amber-500"></i>
+                                신선하게 고르는 법
+                            </h4>
+                            <p id="modal-select" class="text-slate-600 text-xs leading-relaxed whitespace-pre-line"></p>
+                        </div>
+                        <div class="bg-cyan-50/30 p-4 rounded-2xl border border-cyan-100/50">
+                            <h4 class="text-sm font-bold text-cyan-900 flex items-center gap-1.5 mb-2">
+                                <i class="fa-solid fa-box-archive text-cyan-500"></i>
+                                올바른 보관 방법
+                            </h4>
+                            <p id="modal-storage" class="text-slate-600 text-xs leading-relaxed whitespace-pre-line"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2번 탭: AI 레시피 및 이미지 생성 -->
+                <div id="modal-tab-ai" class="hidden space-y-6">
+                    <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 text-white p-5 rounded-2xl shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div>
+                            <h4 class="font-bold flex items-center gap-1.5 text-base">
+                                <i class="fa-solid fa-wand-magic-sparkles text-emerald-300"></i>
+                                Gemini 요리 지능 시스템 가동
+                            </h4>
+                            <p class="text-xs text-emerald-200 mt-1">해당 식재료를 주재료로 하여 건강하고 트렌디한 전문 한식 조리법을 설계합니다.</p>
+                        </div>
+                        <button onclick="generateAiRecipe()" id="btn-generate-recipe" class="whitespace-nowrap px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition shadow-lg shadow-emerald-500/20">
+                            <i class="fa-solid fa-utensils"></i>
+                            AI 맞춤 레시피 생성하기
+                        </button>
+                    </div>
+
+                    <!-- 생성 중 로딩 인디케이터 -->
+                    <div id="recipe-loading" class="hidden flex-col items-center justify-center py-12">
+                        <div class="relative w-16 h-16">
+                            <div class="absolute inset-0 border-4 border-emerald-200 rounded-full"></div>
+                            <div class="absolute inset-0 border-4 border-emerald-600 rounded-full border-t-transparent animate-spin"></div>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-600 mt-4" id="loading-status-text">Gemini 2.5 가 창의적인 건강 조리법을 고안하는 중...</p>
+                        <p class="text-xs text-slate-400 mt-1">식재료 궁합 분석 및 조리 단계 설계 중입니다.</p>
+                    </div>
+
+                    <!-- 결과 표시 구역 -->
+                    <div id="recipe-result" class="hidden space-y-4">
+                        <!-- AI 음식 이미지 -->
+                        <div id="recipe-image-container" class="hidden relative rounded-2xl overflow-hidden aspect-[16/9] bg-slate-100 border border-slate-200">
+                            <img id="recipe-image" src="" alt="AI 요리 예시" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-4">
+                                <span class="text-xs text-white/80 font-medium"><i class="fa-solid fa-wand-magic-sparkles mr-1 text-emerald-400"></i>Imagen 4.0이 생성한 한식 플레이팅 가이드</span>
+                            </div>
+                        </div>
+
+                        <!-- 텍스트 내용 -->
+                        <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 prose prose-slate max-w-none text-sm leading-relaxed" id="recipe-text">
+                            <!-- 마크다운 파싱 결과 반영 -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 모달 푸터 -->
+            <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
+                <button onclick="toggleWishlistInModal()" id="modal-wishlist-btn" class="px-4 py-2 border border-slate-200 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 rounded-xl flex items-center gap-1.5 text-xs font-semibold text-slate-600 transition">
+                    <i class="fa-regular fa-heart"></i>
+                    관심 식재료 저장
+                </button>
+                <button onclick="closeModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl transition">
+                    닫기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 위시리스트 슬라이드 모달 -->
+    <div id="wishlist-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex justify-end">
+        <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col">
+            <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-heart text-rose-500"></i>
+                    나의 관심 식재료
+                </h3>
+                <button onclick="toggleWishlistModal()" class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center hover:bg-rose-50 hover:text-rose-600 transition text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="flex-grow overflow-y-auto p-6 space-y-4" id="wishlist-items-container">
+                <!-- 위시리스트 식재료들이 주입됩니다 -->
+            </div>
+
+            <div class="p-6 border-t border-slate-100 bg-slate-50">
+                <p class="text-xs text-slate-400 text-center">관심 식재료는 언제든 쉽게 찾을 수 있도록 리스트에 고정됩니다.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달용 알림 토스트 메시지 -->
+    <div id="toast-message" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white text-xs px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <span id="toast-text">성공적으로 반영되었습니다.</span>
+    </div>
+
+    <!-- 스크립트 파트 -->
+    <script>
+        // API 설정 (키는 런타임 환경에서 주입되므로 비워둠)
+        const apiKey = "";
+
+        // 식재료 기초 마스터 데이터베이스 (1년 12달 한국 주요 제철 식재료)
+        const INGREDIENTS_DATA = [
+            { id: 1, name: "달래", category: "vegetable", months: [3, 4], emoji: "🌱", subtitle: "봄을 깨우는 톡 쏘는 매콤한 맛", benefits: "비타민 C와 칼슘이 풍부하여 식욕 부진이나 봄철 춘곤증 예방에 탁월하며, 면역력 증진에 큰 도움을 줍니다.", selection: "뿌리가 둥글고 단단하며 백색을 띠는 것, 잎이 파릇파릇하고 짙은 녹색인 것을 골라야 향이 진합니다.", storage: "씻지 않은 채 물기를 가볍게 스프레이한 후, 키친타월에 싸서 비닐팩에 밀봉하여 냉장 보관하세요." },
+            { id: 2, name: "냉이", category: "vegetable", months: [3, 4], emoji: "🌿", subtitle: "대표적인 봄 향기 가득한 영양 나물", benefits: "채소 중 단백질 함량이 가장 풍부하며, 칼슘과 철분 및 비타민 A가 많아 간 건강과 해독 작용에 매우 훌륭합니다.", selection: "뿌리가 곧고 하얗고 단단한 것, 잎이 선명한 녹색을 띠며 크기가 너무 자라지 않아 연한 것이 좋습니다.", storage: "흙을 잘 털어낸 후 젖은 타월에 감싸 비닐 팩에 담아 냉장 보관하거나, 데쳐서 소분해 냉동하세요." },
+            { id: 3, name: "딸기", category: "fruit", months: [1, 2, 3, 4, 5], emoji: "🍓", subtitle: "비타민의 여왕, 상큼 달콤한 과일", benefits: "비타민 C가 풍부하여 피부 미용과 활력 증진, 피로 해소에 탁월하며, 붉은색 안토시아닌 성분이 항산화 작용을 돕습니다.", selection: "꼭지가 신선하게 초록색으로 바짝 서 있고, 과육의 붉은빛이 꼭지 부분까지 완전히 퍼진 것을 선택하세요.", storage: "물에 닿으면 금방 물러지므로 꼭지를 떼지 않은 채 밀봉하지 않고 보관했다가, 먹기 직전에 빠르게 세척합니다." },
+            { id: 4, name: "주꾸미", category: "seafood", months: [3, 4, 5], emoji: "🐙", subtitle: "봄철 최고 피로회복의 원동력", benefits: "타우린 성분이 낙지의 2배, 오징어의 5배 이상 들어 있어 간 해독과 피로 예방, 성인병 방지에 탁월한 효과가 있습니다.", selection: "빨판이 선명하고 볼록하며, 몸통 피부가 흐물거리지 않고 탄력 있는 흑갈색 광택을 띠는 것이 싱싱합니다.", storage: "내장과 눈, 이빨을 제거하고 밀가루로 깨끗이 씻은 후 물기를 빼고 랩으로 싸서 냉동 보관합니다." },
+            { id: 5, name: "바지락", category: "seafood", months: [2, 3, 4], emoji: "🦪", subtitle: "시원하고 맑은 감칠맛의 대표 주자", benefits: "메티오닌과 아미노산이 많아 숙취 해소에 매우 효과적이며, 철분이 풍부하여 빈혈 예방에 좋습니다.", selection: "껍질이 깨지지 않고 표면이 거칠며 윤기가 나는 것, 살아 있어 입을 꼭 다물고 있거나 촉수를 뻗는 것을 선택하세요.", storage: "소금물에 담가 어두운 곳에서 해감한 뒤 깨끗하게 문질러 씻은 뒤, 사용할 만큼 지퍼백에 나누어 냉동 보관합니다." },
+            { id: 6, name: "토마토", category: "fruit", months: [5, 6, 7, 8, 9], emoji: "🍅", subtitle: "의사도 춤추게 한다는 빨간 보약", benefits: "라이코펜 성분이 풍부해 체내 활성산소를 억제하고 혈관 건강을 촉진합니다. 열을 가해 조리해 먹으면 흡수율이 배가됩니다.", selection: "만졌을 때 단단하며 묵직하고 원형이 균일한 것, 꼭지가 선명한 초록빛을 띠고 마르지 않은 것을 선택합니다.", storage: "빨갛게 잘 익은 것은 냉장실 채소 칸에 보관하고, 아직 덜 익은 파란 토마토는 신문지에 감싸 상온 보관합니다." },
+            { id: 7, name: "감자", category: "vegetable", months: [6, 7, 8, 9, 10], emoji: "🥔", subtitle: "대지의 사과라 불리는 든든한 탄수화물", benefits: "비타민 C가 전분에 둘러싸여 있어 열을 가해도 쉽게 파괴되지 않으며, 칼륨이 많아 몸 안의 염분을 몸 밖으로 밀어내 줍니다.", selection: "흠집이 없고 단단하며 묵직한 것, 껍질이 매끄럽고 싹이 나거나 초록색 빛을 띠지 않는 것을 고릅니다.", storage: "빛이 닿으면 독성이 있는 솔라닌이 생기므로 검은 봉지나 신문지에 싸서 통풍이 잘되고 서늘한 곳에 보관합니다." },
+            { id: 8, name: "수박", category: "fruit", months: [6, 7, 8], emoji: "🍉", subtitle: "여름의 무더위를 단번에 날리는 수분 창고", benefits: "수분 함량이 90%가 넘어 천연 수분 보충제 역할을 하며, 시트룰린 성분이 이뇨 작용을 도와 부종과 해독에 효과적입니다.", selection: "수박 껍질의 줄무늬가 선명하며 진하고 꼭지가 살짝 들어간 것, 손으로 두드렸을 때 맑고 명쾌한 통통 소리가 나는 것을 고릅니다.", storage: "자른 수박은 세균 번식이 매우 쉬우므로 껍질을 제거하고 밀폐 용기에 깍둑썰기해 가득 담아 냉장 보관하는 것이 안전합니다." },
+            { id: 9, name: "복숭아", category: "fruit", months: [7, 8], emoji: "🍑", subtitle: "부드럽고 달콤한 향에 빠지는 여름 과일", benefits: "아스파라긴산이 풍부해 해독 및 피로 회복에 이로우며, 펙틴과 유기산이 장 운동을 활발히 하여 변비 해소에 좋습니다.", selection: "전체적으로 상처가 없고 고르게 붉으며, 꼭지 안쪽까지 노란빛이나 파란 기운 없이 향이 강하게 감도는 것을 고릅니다.", storage: "냉장고에 오래 두면 단맛이 덜해지므로 서늘한 곳에 실온 보관하다가 먹기 1~2시간 전에 살짝 차갑게 만들어 먹습니다." },
+            { id: 10, name: "매실", category: "fruit", months: [5, 6], emoji: "🟢", subtitle: "천연 소화제, 해독과 활력의 묘약", benefits: "구연산 등 풍부한 유기산 성분이 피로를 예방하고 소화액 분비를 자극해 소화 불량 증세나 만성 피로 회복을 적극 도와줍니다.", selection: "알이 단단하고 껍질이 초록빛이 선명하며 상처가 없는 것, 크기가 둥글고 일정한 것을 구매해야 엑기스가 잘 우러납니다.", storage: "잘 씻어서 물기를 완벽히 제거한 뒤 꼭지를 일일이 이쑤시개 등으로 딴 후, 청이나 식초, 장아찌로 즉각 가공 보관합니다." },
+            { id: 11, name: "대하", category: "seafood", months: [9, 10, 11], emoji: "🦐", subtitle: "가을 바다를 촉촉하게 채우는 은빛 맛의 강자", benefits: "아미노산과 타우린이 극대화되어 기력 회복에 최고이며, 키토산 성분이 함유되어 혈관 건강과 면역력을 향상시켜 줍니다.", selection: "머리와 몸통이 아주 단단하게 붙어 있는 것, 껍질에 윤기가 흐르며 투명하고 촉수가 곧게 뻗어 있는 것을 고릅니다.", storage: "내장과 머리, 뿔을 다듬은 뒤 소금물에 헹구어 랩으로 촘촘히 포장하여 즉시 냉동실에 얼려둡니다." },
+            { id: 12, name: "꽃게", category: "seafood", months: [4, 5, 6, 9, 10, 11], emoji: "🦀", subtitle: "꽉 찬 살과 시원한 바다 맛의 향연", benefits: "지방이 적고 단백질과 필수 아미노산이 가득하여 소화가 잘되며, 타우린과 키토산이 혈중 콜레스테롤 수치를 대폭 내립니다.", selection: "다리가 모두 붙어 있고 들었을 때 묵직함이 느껴지는 것, 가을에는 수꽃게(배 부분이 뾰족)가 살이 실합니다.", storage: "솔로 구석구석 문질러 세척하고 배 딱지와 아가미를 손질해 물기를 없앤 뒤, 반드시 냉동 보관해야 살이 녹지 않습니다." },
+            { id: 13, name: "무", category: "vegetable", months: [10, 11, 12], emoji: "🥬", subtitle: "산삼 부럽지 않은 가을 무의 깊은 시원함", benefits: "디아스타아제 등 전분 분해 효소가 풍부해 천연 소화 작용을 돕고 기침이나 가래를 가라앉히는 감기 예방 효과도 지닙니다.", selection: "잔뿌리가 적고 표면이 하얗고 매끄러운 것, 무 윗부분의 녹색 비중이 넓고 진할수록 당도가 매우 높고 달콤합니다.", storage: "흙을 털어내고 잎사귀 부분을 완전히 잘라낸 뒤, 신문지나 랩으로 꼼꼼히 싸서 바람이 통하지 않도록 냉장 보관합니다." },
+            { id: 14, name: "귤", category: "fruit", months: [11, 12, 1, 2], emoji: "🍊", subtitle: "겨울철 이불 속 최고의 상큼 비타민 파트너", benefits: "비타민 C가 압도적이어서 감기 예방은 물론 피부를 맑게 하며, 하얀 속껍질의 펙틴이 장벽을 튼튼하게 강화해 줍니다.", selection: "비교적 껍질이 얇고 단단하며, 크기에 비해 무겁고 꼭지가 초록색으로 작게 붙어 있는 것이 달고 싱싱합니다.", storage: "귤끼리 닿으면 쉽게 곰팡이가 피므로 소금물에 가볍게 씻은 뒤 통풍이 되는 박스에 종이를 깔고 줄지어 보관합니다." },
+            { id: 15, name: "시금치", category: "vegetable", months: [11, 12, 1, 2, 3], emoji: "🥬", subtitle: "한겨울 모진 바람을 견디고 달아진 뽀빠이의 활력원", benefits: "베타카로틴과 엽산, 철분이 풍부하여 대표적인 혈관 및 눈 건강 영양소이며 조혈 작용을 도와 빈혈 치료에도 좋습니다.", selection: "잎이 통통하고 윤기가 나며 뿌리 부분이 붉고 선명한 남해초나 섬초 계열이 겨울 시금치로서 달고 맛있습니다.", storage: "씻지 않고 신문지에 감싸 팩에 넣은 후 세워서 냉장 보관하거나, 살짝 데친 뒤 물기를 보존하여 소분 냉동합니다." },
+            { id: 16, name: "굴", category: "seafood", months: [11, 12, 1, 2], emoji: "🦪", subtitle: "바다의 산삼, 천연 아연과 영양의 집약체", benefits: "아연, 글리코겐, 철분이 압도적으로 많아 남성 스태미나와 여성 미백 및 아동 성장에 모두 좋은 영양의 보고입니다.", selection: "살이 오동통하게 부풀어 있고 가장자리의 검은 테두리가 매우 뚜렷하며, 투명하고 우유빛을 띠는 것을 고릅니다.", storage: "가볍게 소금물로 헹군 후 바로 섭취하는 것이 제일 좋고, 오래 두고 요리에 쓸 때는 급속 냉동 보관해야 안전합니다." },
+            { id: 17, name: "고구마", category: "vegetable", months: [8, 9, 10, 11, 12], emoji: "🍠", subtitle: "추운 날씨를 녹이는 대표적인 슬로우 탄수화물", benefits: "식이섬유가 매우 높아 변비 예방과 체중 조절에 유리하며, 칼륨이 고혈압을 개선하고 비타민 E가 노화를 지연시킵니다.", selection: "표면이 매끄럽고 파임이 적으며 상처가 없는 것, 선명하고 고운 적자색 광택을 내는 고구마가 아주 맛있습니다.", storage: "추위에 매우 취약하므로 냉장고에 넣지 말고, 박스에 신문지를 깔고 상온(12~15도) 그늘진 곳에 두어 환기 보관합니다." },
+            { id: 18, name: "참외", category: "fruit", months: [5, 6, 7, 8], emoji: "🟡", subtitle: "아삭한 과육 속 가득한 엽산 충전소", benefits: "수분 함량과 비타민 C가 풍부하며 특히 임산부에게 필수적인 엽산 함량이 과일 중 최상위 수준으로 높아 피로와 빈혈에 제격입니다.", selection: "타원형 모양이 고르고 노란 색깔이 아주 선명하며, 하얀 줄무늬 골이 깊고 까칠까칠하게 깊은 것을 고릅니다.", storage: "밀봉 후 냉장고 신선 칸에 저온 보관하면 단맛이 더 강해지며 오랫동안 신선하고 시원하게 드실 수 있습니다." },
+            { id: 19, name: "전어", category: "seafood", months: [9, 10, 11], emoji: "🐟", subtitle: "집 나간 며느리도 돌아오게 만드는 가을 고소함", benefits: "불포화 지방산인 EPA와 DHA가 고도로 축적되어 두뇌 건강 및 성인병 예방에 좋고, 뼈째 먹어 풍부한 칼슘을 충전합니다.", selection: "비늘이 많이 붙어 있고 윤기가 흐르는 것, 배 쪽이 은백색으로 빛나며 등 쪽은 짙은 청록색을 띠는 것이 자연산 생전어입니다.", storage: "구이나 회로 당일 먹는 것이 최고이며, 보관 시에는 비늘과 내장을 완벽하게 정리한 후 청주를 뿌려 진공 냉동 보관합니다." },
+            { id: 20, name: "우엉", category: "vegetable", months: [1, 2, 3, 11, 12], emoji: "🪵", subtitle: "모래밭 속의 산삼, 장내 청소부 우엉", benefits: "이눌린 성분이 풍부해 신장의 이뇨 작용을 촉진하고 당뇨 증세를 개선하며, 풍부한 리그닌 섬유질이 콜레스테롤을 배출합니다.", selection: "너무 두껍지 않고 지름이 균일하며 잔뿌리가 없이 곧게 쭉 뻗은 것, 겉이 마르지 않고 적당한 탄력을 지닌 것을 고릅니다.", storage: "건조해지면 섬유질이 단단해져 억세지므로, 흙이 묻은 그대로 신문지에 타이트하게 싸서 서늘한 베란다나 채소 칸에 둡니다." }
+        ];
+
+        // 앱 상태 관리
+        let currentMonth = new Date().getMonth() + 1; // 기본값은 이번 달(1~12)
+        let activeCategory = 'all';
+        let searchQuery = '';
+        let activeIngredient = null;
+        let wishList = [];
+
+        // 초기화 함수
+        window.onload = function() {
+            // 이번 달 세팅 및 렌더링 시작
+            initMonthSelectOptions();
+            renderMonthTabs();
+            renderIngredients();
+            updateWishlistCount();
+        }
+
+        // 월 선택 드롭다운 셋업
+        function initMonthSelectOptions() {
+            const selectEl = document.getElementById('month-select');
+            selectEl.innerHTML = '';
+            for (let m = 1; m <= 12; m++) {
+                const option = document.createElement('option');
+                option.value = m;
+                option.innerText = `${m}월의 자연 선물`;
+                if (m === currentMonth) option.selected = true;
+                selectEl.appendChild(option);
+            }
+        }
+
+        // 월 선택 탭 렌더링
+        function renderMonthTabs() {
+            const container = document.getElementById('month-tabs');
+            container.innerHTML = '';
+            
+            for (let m = 1; m <= 12; m++) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                
+                // 선택 여부에 따른 스타일 분기
+                const isActive = (m === currentMonth);
+                button.className = `px-5 py-3 rounded-xl font-bold text-sm transition-all duration-200 whitespace-nowrap flex flex-col items-center gap-0.5 min-w-[70px] ${
+                    isActive 
+                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20 scale-105' 
+                    : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200/40'
+                }`;
+                
+                button.innerHTML = `
+                    <span class="text-xs ${isActive ? 'text-emerald-200' : 'text-slate-400'} font-medium">Month</span>
+                    <span class="text-base">${m}월</span>
+                `;
+                button.onclick = () => selectMonth(m);
+                container.appendChild(button);
+            }
+        }
+
+        // 월 선택 핸들러
+        function selectMonth(month) {
+            currentMonth = parseInt(month);
+            
+            // 드롭다운 및 탭 동기화
+            document.getElementById('month-select').value = currentMonth;
+            renderMonthTabs();
+            renderIngredients();
+        }
+
+        // 카테고리 필터 변경 핸들러
+        function filterCategory(category) {
+            activeCategory = category;
+            
+            // 버튼 상태 디자인 동기화
+            const buttons = document.querySelectorAll('.category-btn');
+            buttons.forEach(btn => btn.classList.remove('active', 'bg-white', 'text-emerald-700', 'shadow-sm'));
+            
+            // 기존 비활성 스타일 적용
+            buttons.forEach(btn => {
+                if(!btn.classList.contains('active')) {
+                    btn.className = "category-btn px-4 py-2 text-sm font-medium text-slate-600 hover:text-emerald-700 rounded-lg transition";
+                }
+            });
+
+            // 선택된 버튼 활성화
+            event.target.className = "category-btn active px-4 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition";
+
+            renderIngredients();
+        }
+
+        // 검색어 입력 핸들러
+        function handleSearch() {
+            searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            renderIngredients();
+        }
+
+        // 식재료 렌더링 엔진
+        function renderIngredients() {
+            const grid = document.getElementById('ingredients-grid');
+            const noResults = document.getElementById('no-results');
+            grid.innerHTML = '';
+
+            // 필터링 규칙 정의
+            // 1. 월 필터링 (해당 월이 식재료의 months 범위에 존재해야 함)
+            // 2. 카테고리 필터링
+            // 3. 검색어 필터링 (식재료명 또는 효능 키워드 매칭)
+            const filtered = INGREDIENTS_DATA.filter(item => {
+                const matchMonth = item.months.includes(currentMonth);
+                const matchCategory = (activeCategory === 'all' || item.category === activeCategory);
+                const matchSearch = !searchQuery || 
+                                    item.name.toLowerCase().includes(searchQuery) || 
+                                    item.subtitle.toLowerCase().includes(searchQuery) || 
+                                    item.benefits.toLowerCase().includes(searchQuery);
+
+                return matchMonth && matchCategory && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.classList.add('hidden');
+                noResults.classList.remove('hidden');
+                noResults.classList.add('flex');
+                return;
+            }
+
+            noResults.classList.add('hidden');
+            noResults.classList.remove('flex');
+            grid.classList.remove('hidden');
+
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "group bg-white rounded-2xl p-5 border border-slate-100 hover:border-emerald-200 hover:shadow-xl hover:shadow-emerald-950/[0.02] -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between cursor-pointer";
+                card.setAttribute('onclick', `openDetailModal(${item.id})`);
+
+                const isWished = wishList.some(w => w.id === item.id);
+                const wishColorClass = isWished ? 'text-rose-500' : 'text-slate-300 group-hover:text-slate-400';
+
+                // 카테고리 한국어 매핑
+                let categoryKorean = "채소";
+                let badgeColor = "bg-emerald-50 text-emerald-700 border-emerald-100/50";
+                if (item.category === 'fruit') {
+                    categoryKorean = "과일";
+                    badgeColor = "bg-orange-50 text-orange-700 border-orange-100/50";
+                } else if (item.category === 'seafood') {
+                    categoryKorean = "수산물";
+                    badgeColor = "bg-sky-50 text-sky-700 border-sky-100/50";
+                }
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-4">
+                            <span class="text-xs px-2.5 py-1 rounded-lg font-semibold border ${badgeColor}">
+                                ${categoryKorean}
+                            </span>
+                            <button onclick="event.stopPropagation(); toggleWishlist(${item.id})" class="p-1.5 rounded-xl hover:bg-slate-50 transition">
+                                <i class="fa-solid fa-heart ${wishColorClass} text-lg"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="text-3xl bg-slate-50 w-12 h-12 rounded-xl flex items-center justify-center">${item.emoji}</span>
+                            <div>
+                                <h4 class="text-lg font-bold text-slate-800">${item.name}</h4>
+                                <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">in season</span>
+                            </div>
+                        </div>
+                        
+                        <p class="text-xs font-semibold text-slate-700 line-clamp-1 mb-1.5">${item.subtitle}</p>
+                        <p class="text-[11px] text-slate-400 line-clamp-2 leading-relaxed mb-4">${item.benefits}</p>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-semibold">
+                        <span><i class="fa-regular fa-calendar-days mr-1 text-emerald-600"></i> ${item.months.join(', ')}월 제철</span>
+                        <span class="text-emerald-700 flex items-center gap-0.5 group-hover:translate-x-1 transition duration-200">
+                            효능 가이드 <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                        </span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // 모달 관리
+        function openDetailModal(id) {
+            const item = INGREDIENTS_DATA.find(i => i.id === id);
+            if (!item) return;
+
+            activeIngredient = item;
+
+            // 값 적용
+            document.getElementById('modal-title').innerText = item.name;
+            document.getElementById('modal-emoji').innerText = item.emoji;
+            document.getElementById('modal-subtitle').innerText = item.subtitle;
+            document.getElementById('modal-months').innerHTML = `<i class="fa-regular fa-calendar-days mr-1"></i>제철: ${item.months.join(', ')}월`;
+            document.getElementById('modal-benefits').innerText = item.benefits;
+            document.getElementById('modal-select').innerText = item.selection;
+            document.getElementById('modal-storage').innerText = item.storage;
+
+            // 카테고리 뱃지 세팅
+            const categoryEl = document.getElementById('modal-category');
+            if (item.category === 'vegetable') {
+                categoryEl.innerText = "채소/버섯";
+                categoryEl.className = "text-xs px-2.5 py-0.5 font-semibold text-emerald-700 bg-emerald-100 rounded-full";
+            } else if (item.category === 'fruit') {
+                categoryEl.innerText = "과일/견과";
+                categoryEl.className = "text-xs px-2.5 py-0.5 font-semibold text-orange-700 bg-orange-100 rounded-full";
+            } else {
+                categoryEl.innerText = "수산물";
+                categoryEl.className = "text-xs px-2.5 py-0.5 font-semibold text-sky-700 bg-sky-100 rounded-full";
+            }
+
+            // 관심등록 버튼 디자인
+            const isWished = wishList.some(w => w.id === item.id);
+            updateModalWishlistBtn(isWished);
+
+            // 탭 초기화 (백과사전 탭으로 복귀)
+            switchModalTab('guide');
+
+            // 레시피 탭 결과 초기화
+            document.getElementById('recipe-result').classList.add('hidden');
+            document.getElementById('recipe-image-container').classList.add('hidden');
+            document.getElementById('recipe-loading').classList.add('hidden');
+
+            // 표시
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden'; // 바디 스크롤 차단
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = 'auto'; // 스크롤 활성화
+            activeIngredient = null;
+        }
+
+        // 모달 내 탭 전환 (식재료 가이드 <-> AI 맞춤 레시피)
+        function switchModalTab(tab) {
+            const btnGuide = document.getElementById('tab-btn-guide');
+            const btnAi = document.getElementById('tab-btn-ai');
+            const tabGuide = document.getElementById('modal-tab-guide');
+            const tabAi = document.getElementById('modal-tab-ai');
+            const container = document.getElementById('modal-body-container');
+
+            // 스크롤 상단 이동
+            container.scrollTop = 0;
+
+            if (tab === 'guide') {
+                btnGuide.className = "flex-1 py-3 text-center text-sm font-semibold border-b-2 border-emerald-600 text-emerald-700";
+                btnAi.className = "flex-1 py-3 text-center text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-emerald-700";
+                tabGuide.classList.remove('hidden');
+                tabAi.classList.add('hidden');
+            } else {
+                btnAi.className = "flex-1 py-3 text-center text-sm font-semibold border-b-2 border-emerald-600 text-emerald-700";
+                btnGuide.className = "flex-1 py-3 text-center text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-emerald-700";
+                tabGuide.classList.add('hidden');
+                tabAi.classList.remove('hidden');
+            }
+        }
+
+        // 토스트 팝업 헬퍼
+        function showToast(message) {
+            const toast = document.getElementById('toast-message');
+            document.getElementById('toast-text').innerText = message;
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // 위시리스트 토글 기능
+        function toggleWishlist(id) {
+            const item = INGREDIENTS_DATA.find(i => i.id === id);
+            if (!item) return;
+
+            const index = wishList.findIndex(w => w.id === id);
+            if (index > -1) {
+                wishList.splice(index, 1);
+                showToast(`💔 [${item.name}]이(가) 관심 식재료에서 취소되었습니다.`);
+            } else {
+                wishList.push(item);
+                showToast(`💖 [${item.name}]이(가) 나의 관심 식재료에 등록되었습니다.`);
+            }
+
+            updateWishlistCount();
+            renderIngredients();
+            
+            // 모달 내부 버튼 동기화
+            if (activeIngredient && activeIngredient.id === id) {
+                updateModalWishlistBtn(index === -1);
+            }
+        }
+
+        function toggleWishlistInModal() {
+            if (!activeIngredient) return;
+            toggleWishlist(activeIngredient.id);
+        }
+
+        function updateModalWishlistBtn(isWished) {
+            const btn = document.getElementById('modal-wishlist-btn');
+            if (isWished) {
+                btn.innerHTML = `<i class="fa-solid fa-heart text-rose-500"></i> <span class="text-rose-600">관심 해제하기</span>`;
+                btn.className = "px-4 py-2 border border-rose-200 bg-rose-50 rounded-xl flex items-center gap-1.5 text-xs font-semibold text-rose-600 transition";
+            } else {
+                btn.innerHTML = `<i class="fa-regular fa-heart"></i> 관심 식재료 저장`;
+                btn.className = "px-4 py-2 border border-slate-200 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 rounded-xl flex items-center gap-1.5 text-xs font-semibold text-slate-600 transition";
+            }
+        }
+
+        function updateWishlistCount() {
+            document.getElementById('wishlist-count').innerText = wishList.length;
+        }
+
+        // 위시리스트 슬라이더 패널 토글
+        function toggleWishlistModal() {
+            const panel = document.getElementById('wishlist-modal');
+            const isHidden = panel.classList.contains('hidden');
+
+            if (isHidden) {
+                // 위시리스트 렌더링
+                renderWishlistItems();
+                panel.classList.remove('hidden');
+            } else {
+                panel.classList.add('hidden');
+            }
+        }
+
+        function renderWishlistItems() {
+            const container = document.getElementById('wishlist-items-container');
+            container.innerHTML = '';
+
+            if (wishList.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-16 text-center text-slate-400">
+                        <i class="fa-regular fa-heart text-4xl mb-3 text-slate-300"></i>
+                        <p class="text-sm font-bold">보관함이 비어 있습니다.</p>
+                        <p class="text-xs text-slate-400 mt-1">마음에 드는 식재료의 하트를 눌러보세요!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            wishList.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "flex items-center justify-between p-4 bg-slate-50 border border-slate-100 rounded-2xl hover:border-emerald-200 transition duration-200 cursor-pointer";
+                card.setAttribute('onclick', `closeWishlistPanelAndOpenDetail(${item.id})`);
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl bg-white w-10 h-10 rounded-xl flex items-center justify-center shadow-sm">${item.emoji}</span>
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-800">${item.name}</h4>
+                            <p class="text-[11px] text-slate-400">${item.months.join(', ')}월 제철</p>
+                        </div>
+                    </div>
+                    <button onclick="event.stopPropagation(); removeWishItem(${item.id})" class="text-slate-300 hover:text-rose-500 p-2 transition">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function removeWishItem(id) {
+            toggleWishlist(id);
+            renderWishlistItems(); // 즉각 갱신
+        }
+
+        function closeWishlistPanelAndOpenDetail(id) {
+            toggleWishlistModal();
+            openDetailModal(id);
+        }
+
+
+        /* ==========================================
+           GEMINI 2.5 API 및 IMAGEN 4.0 API 연동 로직
+           ========================================== */
+
+        // 지수 백오프 방식 재시도 패턴 래퍼
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            let delay = 1000;
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) {
+                        return await response.json();
+                    }
+                } catch (error) {
+                    // 마지막 시도 실패 시에만 외부로 에러 투척
+                    if (i === maxRetries - 1) throw error;
+                }
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2; // 지수 증가 (1s, 2s, 4s, 8s, 16s)
+            }
+            throw new Error("서버와의 통신이 원활하지 않습니다. 잠시 후 다시 시도해 주세요.");
+        }
+
+        // AI 레시피 및 가이드 이미지 생성 프로세스
+        async function generateAiRecipe() {
+            if (!activeIngredient) return;
+
+            const name = activeIngredient.name;
+            const subtitle = activeIngredient.subtitle;
+
+            // UI 상태 제어
+            const btnGenerate = document.getElementById('btn-generate-recipe');
+            const loadingArea = document.getElementById('recipe-loading');
+            const resultArea = document.getElementById('recipe-result');
+            const loadingText = document.getElementById('loading-status-text');
+            const imageContainer = document.getElementById('recipe-image-container');
+
+            btnGenerate.disabled = true;
+            btnGenerate.classList.add('opacity-50', 'cursor-not-allowed');
+            loadingArea.classList.remove('hidden');
+            resultArea.classList.add('hidden');
+            imageContainer.classList.add('hidden');
+
+            loadingText.innerText = `Gemini 2.5 가 [${name}]을(를) 활용한 맞춤 건강 레시피를 고안하는 중...`;
+
+            try {
+                // 1단계: 레시피 텍스트 생성 (Gemini 2.5 Flash Preview)
+                const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+                
+                const prompt = `식재료: ${name} (${subtitle})
+                위 제철 식재료를 주재료로 사용하여, 가정에서 쉽게 따라 할 수 있으면서도 건강하고 트렌디한 '대표 요리 레시피' 1가지를 창작해 주세요.
+                다음 가이드라인을 반드시 지켜주세요:
+                1. 한식 카테고리에 알맞은 창의적인 요리 이름을 붙여주세요.
+                2. '소개', '필수 준비물(계량 포함)', '양념 비법', '자세한 요리 순서(1,2,3단계 번호 지정)', '영양 꿀팁 및 궁합이 좋은 재료' 단락으로 깔끔하게 나누어 주세요.
+                3. 마크다운 표기법을 사용해 가독성을 높이고, 전문적이고 따뜻한 어조로 말해 주세요.`;
+
+                const systemInstruction = `당신은 최고급 전통 한식 레스토랑의 헤드 셰프이자 건강한 라이프스타일을 전파하는 한방 영양사입니다. 
+                제시된 한국의 제철 식재료를 기가 막히게 조화시킨 명품 건강 집밥 레시피를 격조 있게 설명해 줍니다.`;
+
+                const payload = {
+                    contents: [{
+                        parts: [{ text: prompt }]
+                    }],
+                    systemInstruction: {
+                        parts: [{ text: systemInstruction }]
+                    }
+                };
+
+                const data = await fetchWithRetry(geminiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!generatedText) {
+                    throw new Error("AI 요리 가이드를 생성하지 못했습니다. 다시 시도해 주세요.");
+                }
+
+                // 마크다운 파싱 및 UI 주입
+                document.getElementById('recipe-text').innerHTML = marked.parse(generatedText);
+
+                // 2단계: 플레이팅 이미지 생성 제안 (Imagen 4.0 Predict API)
+                loadingText.innerText = `Imagen 4.0이 어울리는 고급 플레이팅 이미지를 연출하는 중...`;
+
+                // 한글 음식 이름 추출을 위한 가벼운 정규식 패턴 매칭 또는 기본값 처리
+                let dishPrompt = `A beautifully plated professional Korean style gourmet dish using fresh ${name}, macro food photography, warm lighting, wooden table, elegant ceramic bowl, top-down view, appetizing.`;
+                
+                const imagenUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+                
+                const imagenPayload = {
+                    instances: { prompt: dishPrompt },
+                    parameters: { sampleCount: 1 }
+                };
+
+                try {
+                    const imgData = await fetchWithRetry(imagenUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(imagenPayload)
+                    });
+
+                    const base64Bytes = imgData.predictions?.[0]?.bytesBase64Encoded;
+                    if (base64Bytes) {
+                        const imgEl = document.getElementById('recipe-image');
+                        imgEl.src = `data:image/png;base64,${base64Bytes}`;
+                        imageContainer.classList.remove('hidden');
+                    }
+                } catch (imgError) {
+                    // 이미지 실패 시 텍스트 레시피라도 계속 표출하기 위해 캐치 후 로그만 남김
+                    console.warn("이미지 생성 실패:", imgError);
+                }
+
+                // 완료 처리
+                loadingArea.classList.add('hidden');
+                resultArea.classList.remove('hidden');
+
+            } catch (err) {
+                console.error(err);
+                showToast(`❌ 레시피 생성 중 오류 발생: ${err.message}`);
+                loadingArea.classList.add('hidden');
+            } finally {
+                btnGenerate.disabled = false;
+                btnGenerate.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+    </script>
+</body>
+</html>
